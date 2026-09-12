@@ -1,0 +1,25 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	weird
+#open	2026-09-11-19-04-13
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	name	addl	notice	peer	source
+#types	time	string	addr	port	addr	port	string	string	bool	string	string
+1789178599.194198	ChSJ8l45kDjVnoTQ1d	127.0.0.1	55348	127.0.0.1	22	bad_TCP_checksum	-	F	zeek	TCP
+1789178599.194216	ChSJ8l45kDjVnoTQ1d	127.0.0.1	55348	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178601.194315	CvhZBD2j62BQlmAkyg	127.0.0.1	55364	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178603.200071	CGGUbek7aRLfchhn6	127.0.0.1	55360	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178605.201564	CTiGSf4OoYmJVzIaH6	127.0.0.1	55374	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178607.215480	C7KBBW2c66Oi2an8yj	127.0.0.1	55384	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178609.210015	CPkSxzwyVQtPFX4Uh	127.0.0.1	55394	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178611.215911	Cog3Drln4pqjrOG1	127.0.0.1	55400	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178613.222327	ChNoWJT2ZWktGvTY2	127.0.0.1	60422	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178615.222816	CBviOZ2Xr5ffgalvL	127.0.0.1	60426	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178617.238577	C8MIv63hru5Ph3qNmi	127.0.0.1	60430	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178619.233317	ClJ4V14vJ0LiZ4Q1M1	127.0.0.1	60440	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178624.164764	Czd4i12eIKrJYAIGX9	127.0.0.1	60454	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178626.168583	CY0cn132aSNj41pvy7	127.0.0.1	48160	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178628.178901	CqqqIB4yCIHjwdZr7c	127.0.0.1	48168	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+1789178630.181225	CD2Yxz3tsSWDIDbapf	127.0.0.1	48174	127.0.0.1	22	active_connection_reuse	-	F	zeek	TCP
+#close	2026-09-11-19-04-13
