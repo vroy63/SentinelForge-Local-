@@ -1,0 +1,19 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	conn
+#open	2026-09-10-20-51-41
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	service	duration	orig_bytes	resp_bytes	conn_state	local_orig	local_resp	missed_bytes	history	orig_pkts	orig_ip_bytes	resp_pkts	resp_ip_bytes	tunnel_parents	ip_proto
+#types	time	string	addr	port	addr	port	enum	string	interval	count	count	string	bool	bool	count	string	count	count	count	count	set[string]	count
+1789098615.946873	CwXLKn1zzV8exnGE68	172.25.242.133	58432	172.66.147.243	443	tcp	-	-	-	-	OTH	T	F	0	C	0	0	0	0	-	6
+1789098616.136095	C6Oq5XXU03jRb0h87	172.25.242.133	54196	198.35.26.224	443	tcp	-	-	-	-	OTH	T	F	0	C	0	0	0	0	-	6
+1789098616.157186	CriYCf49KKeSdVzlld	172.25.242.133	54196	198.35.26.224	443	tcp	-	0.215667	0	126402	RSTO	T	F	0	^hCdcCcRf	2	80	15	15526	-	6
+1789098615.930226	CjyQOt2lp3r8CP4eA4	10.255.255.254	38584	10.255.255.254	53	udp	-	-	-	-	OTH	T	T	0	Cc	0	0	0	0	-	17
+1789098616.116442	Cap1dw3vo7mZshno3	10.255.255.254	38261	10.255.255.254	53	udp	-	-	-	-	OTH	T	T	0	Cc	0	0	0	0	-	17
+1789098641.302252	Cd54Gq3SHFEjiQwb9	127.0.0.1	34439	127.0.0.1	34439	udp	-	-	-	-	OTH	T	T	0	C	0	0	0	0	-	17
+1789098619.117325	CyNp4V3bwNvnvdHrfd	172.25.242.133	36116	91.189.91.157	123	udp	ntp	0.081059	0	48	SHR	T	F	0	Cd	0	0	1	76	-	17
+1789098654.270514	CV43ke3cuAd1ySShoi	172.25.242.133	38369	91.189.91.157	123	udp	ntp	0.086308	0	48	SHR	T	F	0	Cd	0	0	1	76	-	17
+1789098615.965348	Cg2Kgk316a2UI6tZBh	172.25.242.133	58432	172.66.147.243	443	tcp	-	0.160131	0	5322	SHR	T	F	0	^hCadcCfA	1	52	11	3372	-	6
+1789098606.936582	CKzYIg3NZk5Cz2cHo4	172.25.242.133	8	8.8.8.8	0	icmp	-	8.985292	560	560	OTH	T	F	0	-	10	840	10	840	-	1
+#close	2026-09-10-20-51-41

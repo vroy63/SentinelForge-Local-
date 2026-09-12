@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Environment / secrets
+.env
+*.env.local
+
+# Databases
+*.db
+*.sqlite3
+
+# Zeek/Suricata output clutter (keep golden_cases logs, ignore stray root-level ones)
+/*.log
+/*.pcap
+
+# OS / editor
+.DS_Store
+.vscode/
+*.swp
+
+# Streamlit
+.streamlit/
