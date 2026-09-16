@@ -1,8 +1,11 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+
+from schemas.case import InvestigationCase, CaseStatus
+from schemas.evidence import SecurityEvidence
 
 
 class HealthResponse(BaseModel):
@@ -18,12 +21,12 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# In-memory store for now — replaced by Postgres in a later phase
+CASES: dict[str, InvestigationCase] = {}
+EVIDENCE: dict[str, list[SecurityEvidence]] = {}
 
-@app.get(
-    "/health",
-    response_model=HealthResponse,
-    tags=["System"],
-)
+
+@app.get("/health", response_model=HealthResponse, tags=["System"])
 def health() -> HealthResponse:
     return HealthResponse(
         application="SentinelForge",
@@ -31,3 +34,26 @@ def health() -> HealthResponse:
         version=app.version,
         timestamp=datetime.now(timezone.utc),
     )
+
+
+@app.post("/cases", response_model=InvestigationCase, tags=["Cases"])
+def create_case(input_hash: str, dataset_label: str | None = None) -> InvestigationCase:
+    case = InvestigationCase(input_hash=input_hash, dataset_label=dataset_label)
+    CASES[case.case_id] = case
+    EVIDENCE[case.case_id] = []
+    return case
+
+
+@app.get("/cases/{case_id}", response_model=InvestigationCase, tags=["Cases"])
+def get_case(case_id: str) -> InvestigationCase:
+    case = CASES.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return case
+
+
+@app.get("/cases/{case_id}/evidence", response_model=list[SecurityEvidence], tags=["Evidence"])
+def get_case_evidence(case_id: str) -> list[SecurityEvidence]:
+    if case_id not in CASES:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return EVIDENCE[case_id]
