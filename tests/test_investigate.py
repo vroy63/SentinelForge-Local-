@@ -26,7 +26,7 @@ def test_investigate_populates_real_evidence() -> None:
     assert investigate_response.status_code == 200
 
     body = investigate_response.json()
-    assert body["status"] == CaseStatus.AWAITING_APPROVAL.value
+    assert body["status"] == CaseStatus.EXTRACTING.value
 
     evidence_response = client.get(f"/cases/{case_id}/evidence")
     assert evidence_response.status_code == 200

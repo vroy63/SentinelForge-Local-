@@ -7,7 +7,10 @@ from pydantic import BaseModel
 
 from schemas.case import InvestigationCase, CaseStatus
 from schemas.evidence import SecurityEvidence, EvidenceType
+from schemas.hypothesis import Hypothesis
+from schemas.report import InvestigationReport
 from tools.zeek_adapter import run_zeek_on_pcap, parse_conn_log
+from agents.soc_analyst import analyze_evidence
 
 
 class HealthResponse(BaseModel):
@@ -26,6 +29,7 @@ app = FastAPI(
 # In-memory store for now — replaced by Postgres in a later phase
 CASES: dict[str, InvestigationCase] = {}
 EVIDENCE: dict[str, list[SecurityEvidence]] = {}
+HYPOTHESES: dict[str, list[Hypothesis]] = {}
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
@@ -43,6 +47,7 @@ def create_case(input_hash: str, dataset_label: str | None = None) -> Investigat
     case = InvestigationCase(input_hash=input_hash, dataset_label=dataset_label)
     CASES[case.case_id] = case
     EVIDENCE[case.case_id] = []
+    HYPOTHESES[case.case_id] = []
     return case
 
 
@@ -95,5 +100,34 @@ def investigate_case(case_id: str, pcap_path: str) -> InvestigationCase:
         )
 
     EVIDENCE[case_id] = evidence_list
-    case.status = CaseStatus.AWAITING_APPROVAL
+    case.status = CaseStatus.EXTRACTING
     return case
+
+
+@app.post("/cases/{case_id}/analyze", response_model=list[Hypothesis], tags=["Analysis"])
+def analyze_case(case_id: str) -> list[Hypothesis]:
+    case = CASES.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    evidence = EVIDENCE.get(case_id, [])
+    if not evidence:
+        raise HTTPException(status_code=400, detail="No evidence available; run /investigate first")
+
+    hypotheses = analyze_evidence(evidence)
+    HYPOTHESES[case_id] = hypotheses
+    case.status = CaseStatus.AWAITING_APPROVAL
+    return hypotheses
+
+
+@app.get("/cases/{case_id}/report", response_model=InvestigationReport, tags=["Analysis"])
+def get_report(case_id: str) -> InvestigationReport:
+    case = CASES.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    return InvestigationReport(
+        case_id=case_id,
+        evidence_count=len(EVIDENCE.get(case_id, [])),
+        hypotheses=HYPOTHESES.get(case_id, []),
+    )
