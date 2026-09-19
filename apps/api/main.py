@@ -1,11 +1,13 @@
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from schemas.case import InvestigationCase, CaseStatus
-from schemas.evidence import SecurityEvidence
+from schemas.evidence import SecurityEvidence, EvidenceType
+from tools.zeek_adapter import run_zeek_on_pcap, parse_conn_log
 
 
 class HealthResponse(BaseModel):
@@ -57,3 +59,41 @@ def get_case_evidence(case_id: str) -> list[SecurityEvidence]:
     if case_id not in CASES:
         raise HTTPException(status_code=404, detail="Case not found")
     return EVIDENCE[case_id]
+
+
+@app.post("/cases/{case_id}/investigate", response_model=InvestigationCase, tags=["Cases"])
+def investigate_case(case_id: str, pcap_path: str) -> InvestigationCase:
+    case = CASES.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    if not Path(pcap_path).exists():
+        raise HTTPException(status_code=400, detail=f"PCAP not found at {pcap_path}")
+
+    case.status = CaseStatus.EXTRACTING
+
+    try:
+        log_dir = run_zeek_on_pcap(pcap_path)
+        conn_records = parse_conn_log(log_dir)
+    except Exception as exc:
+        case.status = CaseStatus.FAILED
+        raise HTTPException(status_code=500, detail=f"Zeek processing failed: {exc}")
+
+    evidence_list: list[SecurityEvidence] = []
+    for record in conn_records:
+        evidence_list.append(
+            SecurityEvidence(
+                case_id=case_id,
+                evidence_type=EvidenceType.CONNECTION,
+                timestamp=record.ts,
+                summary=(
+                    f"{record.proto.upper()} connection {record.src_ip}:{record.src_port} "
+                    f"-> {record.dst_ip}:{record.dst_port} (state: {record.conn_state or 'unknown'})"
+                ),
+                raw_data=record.model_dump(mode="json"),
+            )
+        )
+
+    EVIDENCE[case_id] = evidence_list
+    case.status = CaseStatus.AWAITING_APPROVAL
+    return case
