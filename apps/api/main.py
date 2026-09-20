@@ -9,8 +9,11 @@ from schemas.case import InvestigationCase, CaseStatus
 from schemas.evidence import SecurityEvidence, EvidenceType
 from schemas.hypothesis import Hypothesis
 from schemas.report import InvestigationReport
+from schemas.threat_graph import ThreatMapping
 from tools.zeek_adapter import run_zeek_on_pcap, parse_conn_log
+from tools.graph_builder import build_threat_graph, graph_to_dict
 from agents.soc_analyst import analyze_evidence
+from agents.threat_graph_agent import map_hypotheses_to_attack
 
 
 class HealthResponse(BaseModel):
@@ -26,10 +29,11 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# In-memory store for now — replaced by Postgres in a later phase
+# In-memory store for now -- replaced by Postgres in a later phase
 CASES: dict[str, InvestigationCase] = {}
 EVIDENCE: dict[str, list[SecurityEvidence]] = {}
 HYPOTHESES: dict[str, list[Hypothesis]] = {}
+THREAT_MAPPINGS: dict[str, list[ThreatMapping]] = {}
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
@@ -48,6 +52,7 @@ def create_case(input_hash: str, dataset_label: str | None = None) -> Investigat
     CASES[case.case_id] = case
     EVIDENCE[case.case_id] = []
     HYPOTHESES[case.case_id] = []
+    THREAT_MAPPINGS[case.case_id] = []
     return case
 
 
@@ -73,7 +78,7 @@ def investigate_case(case_id: str, pcap_path: str) -> InvestigationCase:
         raise HTTPException(status_code=404, detail="Case not found")
 
     if not Path(pcap_path).exists():
-        raise HTTPException(status_code=400, detail=f"PCAP not found at {pcap_path}")
+        raise HTTPException(status_code=400, detail="PCAP not found at " + pcap_path)
 
     case.status = CaseStatus.EXTRACTING
 
@@ -82,7 +87,7 @@ def investigate_case(case_id: str, pcap_path: str) -> InvestigationCase:
         conn_records = parse_conn_log(log_dir)
     except Exception as exc:
         case.status = CaseStatus.FAILED
-        raise HTTPException(status_code=500, detail=f"Zeek processing failed: {exc}")
+        raise HTTPException(status_code=500, detail="Zeek processing failed: " + str(exc))
 
     evidence_list: list[SecurityEvidence] = []
     for record in conn_records:
@@ -92,8 +97,9 @@ def investigate_case(case_id: str, pcap_path: str) -> InvestigationCase:
                 evidence_type=EvidenceType.CONNECTION,
                 timestamp=record.ts,
                 summary=(
-                    f"{record.proto.upper()} connection {record.src_ip}:{record.src_port} "
-                    f"-> {record.dst_ip}:{record.dst_port} (state: {record.conn_state or 'unknown'})"
+                    record.proto.upper() + " connection " + record.src_ip + ":" + str(record.src_port) +
+                    " -> " + record.dst_ip + ":" + str(record.dst_port) +
+                    " (state: " + (record.conn_state or "unknown") + ")"
                 ),
                 raw_data=record.model_dump(mode="json"),
             )
@@ -131,3 +137,28 @@ def get_report(case_id: str) -> InvestigationReport:
         evidence_count=len(EVIDENCE.get(case_id, [])),
         hypotheses=HYPOTHESES.get(case_id, []),
     )
+
+
+@app.post("/cases/{case_id}/threat-graph", response_model=list[ThreatMapping], tags=["Threat Graph"])
+def build_case_threat_graph(case_id: str) -> list[ThreatMapping]:
+    case = CASES.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    hypotheses = HYPOTHESES.get(case_id, [])
+    if not hypotheses:
+        raise HTTPException(status_code=400, detail="No hypotheses available; run /analyze first")
+
+    mappings = map_hypotheses_to_attack(hypotheses)
+    THREAT_MAPPINGS[case_id] = mappings
+    return mappings
+
+
+@app.get("/cases/{case_id}/threat-graph/graph", tags=["Threat Graph"])
+def get_case_threat_graph_data(case_id: str) -> dict:
+    if case_id not in CASES:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    mappings = THREAT_MAPPINGS.get(case_id, [])
+    graph = build_threat_graph(mappings)
+    return graph_to_dict(graph)
