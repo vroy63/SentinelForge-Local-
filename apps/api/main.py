@@ -5,6 +5,9 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from schemas.risk_finding import RiskFinding
+from agents.vulnerability_agent import enrich_and_score_multiple
+
 from schemas.case import InvestigationCase, CaseStatus
 from schemas.evidence import SecurityEvidence, EvidenceType
 from schemas.hypothesis import Hypothesis
@@ -34,6 +37,7 @@ CASES: dict[str, InvestigationCase] = {}
 EVIDENCE: dict[str, list[SecurityEvidence]] = {}
 HYPOTHESES: dict[str, list[Hypothesis]] = {}
 THREAT_MAPPINGS: dict[str, list[ThreatMapping]] = {}
+RISK_FINDINGS: dict[str, list[RiskFinding]] = {}
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
@@ -53,6 +57,7 @@ def create_case(input_hash: str, dataset_label: str | None = None) -> Investigat
     EVIDENCE[case.case_id] = []
     HYPOTHESES[case.case_id] = []
     THREAT_MAPPINGS[case.case_id] = []
+    RISK_FINDINGS[case.case_id] = []
     return case
 
 
@@ -162,3 +167,20 @@ def get_case_threat_graph_data(case_id: str) -> dict:
     mappings = THREAT_MAPPINGS.get(case_id, [])
     graph = build_threat_graph(mappings)
     return graph_to_dict(graph)
+
+@app.post("/cases/{case_id}/vulnerabilities", response_model=list[RiskFinding], tags=["Vulnerabilities"])
+def enrich_case_vulnerabilities(case_id: str, cve_ids: list[str]) -> list[RiskFinding]:
+    case = CASES.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    if not cve_ids:
+        raise HTTPException(status_code=400, detail="At least one cve_id is required")
+
+    try:
+        findings = enrich_and_score_multiple(cve_ids)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Enrichment failed: " + str(exc))
+
+    RISK_FINDINGS[case_id] = findings
+    return findings
