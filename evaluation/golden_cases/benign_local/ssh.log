@@ -1,0 +1,11 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	ssh
+#open	2026-09-26-22-55-29
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	auth_success	auth_attempts	direction	client	server	cipher_alg	mac_alg	compression_alg	kex_alg	host_key_alg	host_key_fingerprint
+#types	time	string	addr	port	addr	port	count	bool	count	enum	string	string	string	string	string	string	string	string
+1790488523.574054	CSpNNS1mqawxIyhXu8	127.0.0.1	49960	127.0.0.1	22	2	-	0	-	SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.17	SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.17	chacha20-poly1305@openssh.com	umac-64-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:4bsjuKwIj23rhDLoW0BrAAeV3DMkg+rR
+1790488518.679274	CMmlkI1hHOiIfLdHy3	127.0.0.1	49958	127.0.0.1	22	2	-	0	-	SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.17	SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.17	chacha20-poly1305@openssh.com	umac-64-etm@openssh.com	none	curve25519-sha256	ssh-ed25519	SHA256:4bsjuKwIj23rhDLoW0BrAAeV3DMkg+rR
+#close	2026-09-26-22-55-29
