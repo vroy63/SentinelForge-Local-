@@ -8,6 +8,9 @@ from pydantic import BaseModel
 from schemas.risk_finding import RiskFinding
 from agents.vulnerability_agent import enrich_and_score_multiple
 
+from schemas.detection import DetectionCandidate, ApprovalStatus
+from agents.detection_agent import build_and_test_detection_candidate
+
 from schemas.case import InvestigationCase, CaseStatus
 from schemas.evidence import SecurityEvidence, EvidenceType
 from schemas.hypothesis import Hypothesis
@@ -38,6 +41,7 @@ EVIDENCE: dict[str, list[SecurityEvidence]] = {}
 HYPOTHESES: dict[str, list[Hypothesis]] = {}
 THREAT_MAPPINGS: dict[str, list[ThreatMapping]] = {}
 RISK_FINDINGS: dict[str, list[RiskFinding]] = {}
+DETECTION_CANDIDATES: dict[str, DetectionCandidate] = {}
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
@@ -184,3 +188,32 @@ def enrich_case_vulnerabilities(case_id: str, cve_ids: list[str]) -> list[RiskFi
 
     RISK_FINDINGS[case_id] = findings
     return findings
+
+@app.post("/cases/{case_id}/detection", response_model=DetectionCandidate, tags=["Detection"])
+def generate_and_test_detection(case_id: str, dst_port: int = 22, match_count_threshold: int = 5) -> DetectionCandidate:
+    case = CASES.get(case_id)
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    candidate = build_and_test_detection_candidate(
+        dst_port=dst_port,
+        match_count_threshold=match_count_threshold,
+    )
+    DETECTION_CANDIDATES[case_id] = candidate
+    return candidate
+
+
+@app.post("/cases/{case_id}/detection/approve", response_model=DetectionCandidate, tags=["Detection"])
+def approve_detection(case_id: str, approved: bool) -> DetectionCandidate:
+    candidate = DETECTION_CANDIDATES.get(case_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="No detection candidate found for this case; run /detection first")
+
+    if not candidate.all_fixtures_passed:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot approve a rule that has not passed all fixture tests (bounded autonomy requirement)",
+        )
+
+    candidate.approval_status = ApprovalStatus.APPROVED if approved else ApprovalStatus.REJECTED
+    return candidate
