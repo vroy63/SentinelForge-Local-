@@ -25,3 +25,5 @@ venv/
 
 # Streamlit
 .streamlit/
+.env
+data/

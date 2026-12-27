@@ -1,3 +1,15 @@
+import os
+from contextlib import contextmanager
+
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
+
+load_dotenv()
+
+DB_USER = os.getenv("SF_DB_USER", "sentinelforge_user")
+
+from tools.persistence import save_case_evidence, sha256_file
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -88,7 +100,7 @@ def investigate_case(case_id: str, pcap_path: str) -> InvestigationCase:
 
     if not Path(pcap_path).exists():
         raise HTTPException(status_code=400, detail="PCAP not found at " + pcap_path)
-
+    pcap_path = str(Path(pcap_path).resolve())
     case.status = CaseStatus.EXTRACTING
 
     try:
@@ -115,6 +127,12 @@ def investigate_case(case_id: str, pcap_path: str) -> InvestigationCase:
         )
 
     EVIDENCE[case_id] = evidence_list
+    if os.getenv("SF_PERSIST") == "1":
+        try:
+            save_case_evidence(case_id, sha256_file(pcap_path), evidence_list)
+        except Exception as exc:
+            case.status = CaseStatus.FAILED
+            raise HTTPException(status_code=500, detail="Persistence failed: " + str(exc))
     case.status = CaseStatus.EXTRACTING
     return case
 
